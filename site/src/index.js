@@ -15,6 +15,27 @@
  */
 
 const STATS_DAYS = 30;
+const SECURITY_HEADERS = {
+  "x-content-type-options": "nosniff",
+  "x-frame-options": "SAMEORIGIN",
+  "referrer-policy": "strict-origin-when-cross-origin",
+  "permissions-policy": "camera=(), microphone=(), geolocation=()",
+};
+
+function withSecurityHeaders(response, overrides = {}) {
+  const headers = new Headers(response.headers);
+  for (const [key, value] of Object.entries(SECURITY_HEADERS)) {
+    if (!headers.has(key)) headers.set(key, value);
+  }
+  for (const [key, value] of Object.entries(overrides)) {
+    headers.set(key, value);
+  }
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
 
 export default {
   async fetch(request, env, ctx) {
@@ -27,14 +48,19 @@ export default {
       if (!env.STATS_KEY || key !== env.STATS_KEY) {
         return new Response("Not found", {
           status: 404,
-          headers: { "content-type": "text/plain; charset=utf-8" },
+          headers: {
+            "content-type": "text/plain; charset=utf-8",
+            "x-content-type-options": "nosniff",
+            "x-frame-options": "DENY",
+            "referrer-policy": "no-referrer",
+          },
         });
       }
       return statsResponse(env, url);
     }
     const response = await env.ASSETS.fetch(request);
     await countPageView(request, response, env, ctx);
-    return response;
+    return withSecurityHeaders(response);
   },
 };
 
@@ -105,7 +131,13 @@ async function statsResponse(env, url) {
     };
     if (url.pathname === "/stats.json") {
       return Response.json(data, {
-        headers: { "cache-control": "no-store", "x-robots-tag": "noindex" },
+        headers: {
+          "cache-control": "no-store",
+          "x-robots-tag": "noindex",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY",
+          "referrer-policy": "no-referrer",
+        },
       });
     }
     return new Response(statsHtml(data, url.searchParams.get("key") || ""), {
@@ -114,6 +146,9 @@ async function statsResponse(env, url) {
         "cache-control": "no-store",
         "referrer-policy": "no-referrer",
         "x-robots-tag": "noindex",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "DENY",
+        "permissions-policy": "camera=(), microphone=(), geolocation=()",
       },
     });
   } catch (error) {

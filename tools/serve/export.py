@@ -50,6 +50,12 @@ WORKER_ROUTES = {"/stats", "/stats.json"}
 _REF = re.compile(r"""(?:href|src|data-src)\s*=\s*(?:"([^"]*)"|'([^']*)')""", re.I)
 
 _HEADERS = """\
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: SAMEORIGIN
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+
 # The app fetches the target payloads with JavaScript. One wildcard per rule:
 # the challenge segment is a named placeholder.
 /ch/*/target

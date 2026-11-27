@@ -132,7 +132,7 @@ CHALLENGE_INFO = {
     "05-pmhc": {
         "title": "KRAS G12D pMHC",
         "tagline": "Design a mutation-specific pMHC binder.",
-        "open": True,
+        "open": False,
         "target": "KRAS G12D peptide (VVVGADGVGK · KRAS 7–16) on HLA-A*11:01 with "
                   "β2-microglobulin — a three-chain complex. The wild-type peptide "
                   "complex and the peptide-free MHC are the counter-targets.",
@@ -936,16 +936,43 @@ def _page(title: str, body: str, challenge: str | None = None,
                      f"<main class='content' id='main'>{body}</main></div>")
     else:
         page_body = f"<main id='main'>{body}</main>"
+    og_desc = description or (
+        "Anthropic \u00d7 Adaptyv 2026 protein-design competition workbench by Anton Chernysh — "
+        "five targets, campaign histories, lineages, and interactive Mol* 3D structures."
+    )
+    og_image = "https://proteindesignhackathon.antonchernysh.com/static/img/og-card.jpg"
     head_meta = [
         "<meta charset='utf-8'>",
         "<meta name='viewport' content='width=device-width,initial-scale=1'>",
         f"<title>{esc(title)}</title>",
         "<meta name='author' content='Anton Chernysh'>",
+        "<meta name='theme-color' content='#0b0c14'>",
+        "<link rel='icon' type='image/svg+xml' href=\"data:image/svg+xml,"
+        "%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E"
+        "%3Crect width='32' height='32' rx='7' fill='%230b0c14'/%3E"
+        "%3Cpath d='M9 22c3.5-8 10.5-8 14-12M9 10c3.5 8 10.5 8 14 12' "
+        "fill='none' stroke='%230da2e7' stroke-width='2.6' stroke-linecap='round'/%3E"
+        "%3Ccircle cx='9' cy='10' r='2.3' fill='%237dd3fc'/%3E"
+        "%3Ccircle cx='23' cy='22' r='2.3' fill='%237dd3fc'/%3E"
+        "%3C/svg%3E\">",
     ]
     if description:
         head_meta.append(f"<meta name='description' content='{esc(description)}'>")
     if canonical:
         head_meta.append(f"<link rel='canonical' href='{esc(canonical)}'>")
+    head_meta.extend([
+        "<meta property='og:type' content='website'>",
+        "<meta property='og:site_name' content='Protein design workbench'>",
+        f"<meta property='og:title' content='{esc(title)}'>",
+        f"<meta property='og:description' content='{esc(og_desc)}'>",
+        f"<meta property='og:image' content='{og_image}'>",
+        "<meta name='twitter:card' content='summary_large_image'>",
+        f"<meta name='twitter:title' content='{esc(title)}'>",
+        f"<meta name='twitter:description' content='{esc(og_desc)}'>",
+        f"<meta name='twitter:image' content='{og_image}'>",
+    ])
+    if canonical:
+        head_meta.append(f"<meta property='og:url' content='{esc(canonical)}'>")
     if jsonld:
         head_meta.append(f"<script type='application/ld+json'>{jsonld}</script>")
     footer = (
@@ -2422,9 +2449,23 @@ def _experiment_page(challenge: str, exp: dict) -> str:
         if nav:
             body.append("<div class='sub' style='margin-top:18px'>" + " · ".join(nav) + "</div>")
     rows = runner.status_rows(challenge=challenge, recent=insights.RECENT_RUNS)
-    return _page(exp["title"], "".join(body), challenge=challenge, with_sidebar=True,
-                 sidebar_rows=rows, current_experiment=exp.get("id"),
-                 campaign=exp["title"])
+    exp_id = exp.get("id")
+    exp_desc = exp.get("summary") or exp.get("goal") or ""
+    return _page(
+        f"{exp['title']} — Protein design workbench",
+        "".join(body),
+        challenge=challenge,
+        with_sidebar=True,
+        sidebar_rows=rows,
+        current_experiment=exp_id,
+        campaign=exp["title"],
+        description=exp_desc or None,
+        canonical=(
+            f"https://proteindesignhackathon.antonchernysh.com/lineage/{challenge}/{exp_id}"
+            if exp_id
+            else None
+        ),
+    )
 
 
 def page_lineage(challenge: str, exp_id: str) -> str | None:
@@ -2546,9 +2587,17 @@ def page_challenge(challenge: str) -> str | None:
                     f"<span class='eyebrow'>{index:02d} /</span>"
                     f"<h2>{esc(title)}</h2></div>")
         body.append(markup)
-    return _page(info.get("title") or challenge, "".join(body), challenge=challenge,
-                 with_sidebar=True,
-                 sidebar_rows=rows)
+    ch_title = info.get("title") or challenge
+    ch_desc = info.get("tagline") or brief.get("subtitle") or ""
+    return _page(
+        f"{ch_title} — Protein design workbench",
+        "".join(body),
+        challenge=challenge,
+        with_sidebar=True,
+        sidebar_rows=rows,
+        description=ch_desc or None,
+        canonical=f"https://proteindesignhackathon.antonchernysh.com/ch/{challenge}",
+    )
 
 
 # --------------------------------------------------------------- run views
