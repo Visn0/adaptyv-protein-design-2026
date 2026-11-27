@@ -7,7 +7,7 @@ negative results included.
 
 ## The website
 
-**https://protein-design-workbench.antonchernysh.workers.dev**
+**https://proteindesignhackathon.antonchernysh.com**
 
 ![The workbench: the index, then the KRAS G12D pMHC challenge](site/demo/workbench-tour.gif)
 

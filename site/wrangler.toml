@@ -1,6 +1,9 @@
 name = "protein-design-workbench"
 main = "src/index.js"
 compatibility_date = "2026-11-19"
+routes = [
+  { pattern = "proteindesignhackathon.antonchernysh.com", custom_domain = true }
+]
 
 # The static export (`pdt export --out site/dist`), uploaded beside the
 # script. Page routes invoke the script (it counts the view); asset fetches

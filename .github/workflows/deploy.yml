@@ -42,9 +42,9 @@ jobs:
     permissions:
       contents: read
     env:
-      # Not a secret: the public URL the smoke check fetches. The first
-      # label is the `name` value in site/wrangler.toml.
-      APP_URL: https://protein-design-workbench.antonchernysh.workers.dev
+      # Not a secret: the public URL the smoke check fetches, routed via
+      # the custom domain in site/wrangler.toml.
+      APP_URL: https://proteindesignhackathon.antonchernysh.com
       # Pinned by site/package.json + npm ci.
       WRANGLER: site/node_modules/.bin/wrangler
     steps:
