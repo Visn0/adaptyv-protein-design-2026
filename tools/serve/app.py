@@ -606,7 +606,7 @@ a.brand { color: var(--text); }
 .hero-text { animation: fadeup .45s ease both; }
 .headline { font-size: 17px; font-weight: 600; margin: 12px 0 6px; letter-spacing: -.2px; }
 .hero-desc { color: #c6cdd9; font-size: 14.5px; max-width: 560px; }
-/* About page: heading and the two profiles on one line, the intro under them, prose in a panel. */
+/* About page: heading and the three profile links on one line, intro under them, prose in a panel. */
 .about-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; }
 .about-head h1 { margin: 0; }
 .about-links { display: flex; flex-wrap: wrap; gap: 7px; margin: 0; padding: 0; list-style: none; }
@@ -616,7 +616,7 @@ a.brand { color: var(--text); }
 .about-link:hover { text-decoration: none; border-color: var(--line-strong); color: var(--text); }
 .about-link svg { width: 15px; height: 15px; flex: none; }
 .tagline { margin: 10px 0 0; color: #c6cdd9; font-size: 16.5px; max-width: 1040px;
-           text-align: justify; }
+           text-align: left; }
 /* The competition's name is one item: it never splits across two lines. */
 .nobr { white-space: nowrap; }
 .panel { border: 1px solid var(--line); border-radius: 16px; background: var(--panel);
@@ -626,12 +626,20 @@ a.brand { color: var(--text); }
 .about-grid { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 26px;
               align-items: start; }
 .about-grid h2 { margin: 0; }
+.about-role { margin: 3px 0 0; font-family: 'Geist Mono', ui-monospace, Menlo, monospace;
+              font-size: 12px; color: var(--muted); }
 .about-photo { display: block; width: 100%; height: auto; border-radius: 14px;
                border: 1px solid var(--line); background: rgba(9, 11, 20, .55); }
 @media (max-width: 760px) { .about-grid { grid-template-columns: 1fr; }
   .about-photo { max-width: 200px; } }
-.about-prose { margin: 12px 0 0; color: #c6cdd9; max-width: 780px; text-align: justify; }
+.about-prose { margin: 12px 0 0; color: #c6cdd9; max-width: 780px; text-align: left; }
 .back-link { margin-top: 20px; font-size: 13.5px; }
+.site-footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--line);
+               display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline;
+               gap: 8px 20px; font-family: 'Geist Mono', ui-monospace, Menlo, monospace;
+               font-size: 12px; color: var(--muted); }
+.site-footer a { color: #cbd5e1; text-decoration: none; }
+.site-footer a:hover { color: var(--accent); text-decoration: underline; }
 .viewer-caption { margin-top: 10px; text-align: center; }
 .objectives { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
               gap: 16px; margin: 14px 0; }
@@ -916,7 +924,10 @@ def _page(title: str, body: str, challenge: str | None = None,
           sidebar_rows: list[dict] | None = None,
           current_experiment: str | None = None,
           campaign: str | None = None, totop: bool = True,
-          current: str | None = None) -> str:
+          current: str | None = None,
+          description: str | None = None,
+          canonical: str | None = None,
+          jsonld: str | None = None) -> str:
     body = _tidy_tables(body)
     page_body = body
     if with_sidebar and challenge:
@@ -925,12 +936,29 @@ def _page(title: str, body: str, challenge: str | None = None,
                      f"<main class='content' id='main'>{body}</main></div>")
     else:
         page_body = f"<main id='main'>{body}</main>"
+    head_meta = [
+        "<meta charset='utf-8'>",
+        "<meta name='viewport' content='width=device-width,initial-scale=1'>",
+        f"<title>{esc(title)}</title>",
+        "<meta name='author' content='Anton Chernysh'>",
+    ]
+    if description:
+        head_meta.append(f"<meta name='description' content='{esc(description)}'>")
+    if canonical:
+        head_meta.append(f"<link rel='canonical' href='{esc(canonical)}'>")
+    if jsonld:
+        head_meta.append(f"<script type='application/ld+json'>{jsonld}</script>")
+    footer = (
+        "<footer class='site-footer'>"
+        "<span>Protein design workbench · Anthropic \u00d7 Adaptyv 2026</span>"
+        "<span>Built by <a href='https://antonchernysh.com/' rel='me noopener'>Anton Chernysh</a>"
+        " · <a href='/about'>About</a></span>"
+        "</footer>"
+    )
     return (
-        "<!doctype html><html lang='en'><head><meta charset='utf-8'>"
-        "<meta name='viewport' content='width=device-width,initial-scale=1'>"
-        f"<title>{esc(title)}</title><style>{CSS}</style></head><body>"
+        f"<!doctype html><html lang='en'><head>{''.join(head_meta)}<style>{CSS}</style></head><body>"
         "<a class='skip' href='#main'>Skip to content</a>"
-        f"{_topnav(challenge, campaign, current)}{page_body}"
+        f"{_topnav(challenge, campaign, current)}{page_body}{footer}"
         f"{TO_TOP_HTML if totop else ''}</body></html>"
     )
 
@@ -1042,15 +1070,54 @@ def _herohome() -> str:
         "<div class='sub' style='margin-bottom:6px'>Every tool this workspace has tried so "
         "far, what we used it for, and where it lives.</div>")
     body.append(_TABLES_STYLE + _tools_table_html())
-    return _page("workbench", "".join(body), current="home")
+    home_jsonld = json.dumps({
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Protein Design Workbench",
+        "url": "https://proteindesignhackathon.antonchernysh.com/",
+        "applicationCategory": "ScientificApplication",
+        "operatingSystem": "Web",
+        "description": (
+            "Anthropic × Adaptyv 2026 protein-design competition workbench by Anton Chernysh — "
+            "five targets, campaign histories, lineages, and interactive Mol* 3D structures."
+        ),
+        "author": {
+            "@type": "Person",
+            "@id": "https://antonchernysh.com/#person",
+            "name": "Anton Chernysh",
+            "url": "https://antonchernysh.com/",
+            "sameAs": [
+                "https://github.com/Visn0",
+                "https://www.linkedin.com/in/anton-chernysh/",
+            ],
+        },
+    })
+    return _page(
+        "Protein design workbench — Anton Chernysh",
+        "".join(body),
+        current="home",
+        description=(
+            "Anthropic × Adaptyv 2026 protein-design competition workbench by Anton Chernysh — "
+            "five targets, campaign histories, lineages, and interactive Mol* 3D structures."
+        ),
+        canonical="https://proteindesignhackathon.antonchernysh.com/",
+        jsonld=home_jsonld,
+    )
 
 
 def page_about() -> str:
     """The About page: who built this, and how to reach him.
 
-    The layout follows the reference site's about page: the heading and the two
-    profiles on one line, the one-line intro under them, then the prose in a panel.
+    Consistent with the other Anton Chernysh webapps: heading + three profile
+    links on one line, one-line tagline, then portrait + shared bio + project
+    context inside the panel.
     """
+    site_icon = (
+        "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' "
+        "stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' focusable='false'>"
+        "<circle cx='12' cy='12' r='9.5'/>"
+        "<path d='M2.5 12h19M12 2.5a14.5 14.5 0 0 1 0 19M12 2.5a14.5 14.5 0 0 0 0 19'/></svg>"
+    )
     linkedin_icon = (
         "<svg viewBox='0 0 24 24' fill='currentColor' aria-hidden='true' focusable='false'>"
         "<path d='M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.13 1.45-2.13 "
@@ -1074,10 +1141,12 @@ def page_about() -> str:
         "<div class='about-head'>",
         "<h1>About me</h1>",
         "<ul class='about-links'>",
+        f"<li><a class='about-link' href='https://antonchernysh.com/' target='_blank'"
+        f" rel='me noopener noreferrer'>{site_icon}<span>antonchernysh.com</span></a></li>",
         f"<li><a class='about-link' href='https://www.linkedin.com/in/anton-chernysh/'"
-        f" target='_blank' rel='me noopener'>{linkedin_icon}<span>LinkedIn</span></a></li>",
+        f" target='_blank' rel='me noopener noreferrer'>{linkedin_icon}<span>LinkedIn</span></a></li>",
         f"<li><a class='about-link' href='https://github.com/Visn0' target='_blank'"
-        f" rel='me noopener'>{github_icon}<span>GitHub</span></a></li>",
+        f" rel='me noopener noreferrer'>{github_icon}<span>GitHub</span></a></li>",
         "</ul>",
         "</div>",
         "<p class='tagline'>I am a site reliability engineer in Zurich. This workbench is my "
@@ -1086,25 +1155,59 @@ def page_about() -> str:
         "</section>",
         "<section class='panel'>",
         "<div class='about-grid'>",
-        "<img class='about-photo' src='/static/img/anton.jpg' alt='Anton Chernysh'"
-        " width='240' height='319'>",
+        "<img class='about-photo' src='/static/img/anton.jpg' "
+        "alt='Anton Chernysh — Site Reliability Engineer in Zurich' width='240' height='319'>",
         "<div>",
         "<h2>Anton Chernysh</h2>",
-        "<p class='about-prose'>I build and scale infrastructure for startups, with five years "
-        "of taking products from an early prototype to production systems that stay up under "
+        "<p class='about-role'>Site Reliability Engineer · Zurich</p>",
+        "<p class='about-prose'>I build and scale infrastructure for startups, with five+ years "
+        "of taking products from early prototype to production systems that stay up under "
         "real traffic. I write production code in Go and Python, and I care about the whole "
-        "lifecycle: architecture, observability, incident response, and the optimizations "
-        "that make systems faster and cheaper to run.</p>",
-        "<p class='about-prose'>This workspace is the competition work itself: one folder per "
-        "challenge, every campaign kept, the negative results included, and every number "
-        "sourced from the dated records beside it. The site you are reading is built from the "
-        "same files the local app serves.</p>",
+        "lifecycle — architecture, observability, incident response, and the algorithmic "
+        "optimizations that make systems faster and cheaper to run.</p>",
+        "<p class='about-prose'>I think in tradeoffs: reliability against shipping speed, "
+        "infrastructure cost against performance. My mathematical background and interest in "
+        "bioinformatics keep me close to hard technical problems rather than just keeping "
+        "servers alive. Outside of work you will find me at machine learning hackathons or "
+        "digging into computational biology.</p>",
+        "<p class='about-prose'>This workspace is my entry for the "
+        "<span class='nobr'>Anthropic \u00d7 Adaptyv 2026</span> protein-design competition: "
+        "one folder per challenge, every campaign kept, the negative results included, and "
+        "every number sourced from the dated records beside it. The site you are reading is "
+        "built from the same files the local app serves.</p>",
         "</div>",
         "</div>",
         "</section>",
         "<p class='back-link'><a href='/'>\u2190 Back to the workbench</a></p>",
     ]
-    return _page("about", "".join(body), current="about")
+    about_jsonld = json.dumps({
+        "@context": "https://schema.org",
+        "@type": "AboutPage",
+        "url": "https://proteindesignhackathon.antonchernysh.com/about",
+        "name": "About Anton Chernysh — Protein Design Workbench",
+        "mainEntity": {
+            "@type": "Person",
+            "@id": "https://antonchernysh.com/#person",
+            "name": "Anton Chernysh",
+            "jobTitle": "Site Reliability Engineer",
+            "url": "https://antonchernysh.com/",
+            "sameAs": [
+                "https://github.com/Visn0",
+                "https://www.linkedin.com/in/anton-chernysh/",
+            ],
+        },
+    })
+    return _page(
+        "About me — Protein design workbench · Anton Chernysh",
+        "".join(body),
+        current="about",
+        description=(
+            "About Anton Chernysh, Site Reliability Engineer in Zurich and creator of the "
+            "Anthropic × Adaptyv 2026 Protein design workbench."
+        ),
+        canonical="https://proteindesignhackathon.antonchernysh.com/about",
+        jsonld=about_jsonld,
+    )
 
 
 # ------------------------------------------------------- lineage (campaign)
