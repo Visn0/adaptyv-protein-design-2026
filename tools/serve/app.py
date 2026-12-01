@@ -947,14 +947,11 @@ def _page(title: str, body: str, challenge: str | None = None,
         f"<title>{esc(title)}</title>",
         "<meta name='author' content='Anton Chernysh'>",
         "<meta name='theme-color' content='#0b0c14'>",
-        "<link rel='icon' type='image/svg+xml' href=\"data:image/svg+xml,"
-        "%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E"
-        "%3Crect width='32' height='32' rx='7' fill='%230b0c14'/%3E"
-        "%3Cpath d='M9 22c3.5-8 10.5-8 14-12M9 10c3.5 8 10.5 8 14 12' "
-        "fill='none' stroke='%230da2e7' stroke-width='2.6' stroke-linecap='round'/%3E"
-        "%3Ccircle cx='9' cy='10' r='2.3' fill='%237dd3fc'/%3E"
-        "%3Ccircle cx='23' cy='22' r='2.3' fill='%237dd3fc'/%3E"
-        "%3C/svg%3E\">",
+        "<link rel='icon' href='/favicon.ico' sizes='any'>",
+        "<link rel='icon' href='/static/img/favicon.svg' type='image/svg+xml'>",
+        "<link rel='icon' href='/static/img/favicon-48.png' type='image/png' sizes='48x48'>",
+        "<link rel='icon' href='/static/img/icon-192.png' type='image/png' sizes='192x192'>",
+        "<link rel='apple-touch-icon' href='/static/img/apple-touch-icon.png' sizes='180x180'>",
     ]
     if description:
         head_meta.append(f"<meta name='description' content='{esc(description)}'>")

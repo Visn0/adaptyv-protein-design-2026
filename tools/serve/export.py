@@ -174,6 +174,9 @@ class SiteExport:
 
     def copy_static(self) -> None:
         shutil.copytree(serve_app.STATIC_DIR, self.out / "static")
+        favicon_ico = serve_app.STATIC_DIR / "img" / "favicon.ico"
+        if favicon_ico.is_file():
+            shutil.copy2(favicon_ico, self.out / "favicon.ico")
 
     def copy_engine(self) -> None:
         """Copy the Mol* engine once when every challenge ships the same file."""
